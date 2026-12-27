@@ -45,8 +45,10 @@ export const MyHoldings = () => {
             BigInt(tokenIndex),
           ]);
 
+          if (typeof tokenId !== "bigint") throw new Error("Invalid ERC-721 token ID");
           const tokenURI = await yourCollectibleContract.read.tokenURI([tokenId]);
 
+          if (typeof tokenURI !== "string") throw new Error("Invalid ERC-721 token URI");
           const ipfsHash = tokenURI.replace("https://ipfs.io/ipfs/", "");
 
           // Keep the card (and its transfer form) even if the metadata can't be loaded

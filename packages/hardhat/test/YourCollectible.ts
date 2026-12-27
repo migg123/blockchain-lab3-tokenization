@@ -31,6 +31,28 @@ describe("🚩 Challenge: 🎟 Tokenization 🤓", function () {
       console.log("\t", " 🛰  Contract deployed on", await myContract.getAddress());
     });
 
+    it("Transfers ownership without changing metadata and prevents an unauthorized transfer", async function () {
+      const [sender, recipient, outsider] = await ethers.getSigners();
+      const factory = await ethers.getContractFactory(contractArtifact);
+      const nft = (await factory.deploy()) as YourCollectible;
+      const cid = "QmYwAPJzv5CZsnAzt8auVZRnGiRAz9gLJ7WZf3fZqJwM3C";
+      await (await nft.mintItem(sender.address, cid)).wait();
+      const id = await nft.tokenOfOwnerByIndex(sender.address, 0n);
+      expect(await nft.ownerOf(id)).to.equal(sender.address);
+      expect(await nft.tokenURI(id)).to.equal("https://ipfs.io/ipfs/" + cid);
+
+      await expect(
+        nft.connect(outsider).transferFrom(sender.address, outsider.address, id),
+      ).to.be.revertedWithCustomError(nft, "ERC721InsufficientApproval");
+      await expect(nft.connect(sender).transferFrom(sender.address, recipient.address, id))
+        .to.emit(nft, "Transfer")
+        .withArgs(sender.address, recipient.address, id);
+      expect(await nft.ownerOf(id)).to.equal(recipient.address);
+      expect(await nft.balanceOf(sender.address)).to.equal(0n);
+      expect(await nft.balanceOf(recipient.address)).to.equal(1n);
+      expect(await nft.tokenURI(id)).to.equal("https://ipfs.io/ipfs/" + cid);
+    });
+
     describe("mintItem()", function () {
       it("Should be able to mint an NFT", async function () {
         const [owner] = await ethers.getSigners();
